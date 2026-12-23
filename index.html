@@ -147,8 +147,8 @@ main{max-width:1040px;margin:auto;padding:clamp(18px,4dvh,48px) 20px 36px}
 .stage-list button:nth-child(3n){background-position:0 0,40% 0,0 0;background-size:100%,130%,100%;transform:rotate(1.5deg)}
 .stage-list button:nth-child(5n){transform:rotate(-1.8deg)}
 .stage-list [aria-current]{outline:3px solid #fffce6;outline-offset:1px;border:3px solid #ca436a;transform:translateY(-2px)}
-.stage-list button>svg:not(.lock){position:absolute;top:-12px;right:6%;transform:rotate(11deg);filter:drop-shadow(0 -1px #fff0b2)}
-@media(hover:hover){.stage-list button:hover:not(:disabled){outline:3px solid #fffce6;outline-offset:1px;border:3px solid #ca436a;transform:translateY(-2px)}}
+.stage-list button>svg{position:absolute;top:-12px;right:6%;transform:rotate(11deg);filter:drop-shadow(0 -1px #fff0b2)}
+@media(hover:hover){.stage-list button:hover{outline:3px solid #fffce6;outline-offset:1px;border:3px solid #ca436a;transform:translateY(-2px)}}
 .stage-list button[data-done=true]{color:#254d29}
 .stage-list span{position:absolute;bottom:-4px;right:-4px;background:#387042;padding:3px;border:2px solid #eff9c4;border-radius:65% 25% 63% 30%;display:grid;place-items:center}
 .book-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(to right,#fffbe7,#fffef5 42%,#ecdfbd 49.7%,#c9bb95 50%,#efe1c0 50.25%,#fffee9 56%,#fffbea);gap:0 7%;border:7px solid #406443;border-radius:12px 17px 17px 12px;padding:8px 3% 16px;box-shadow:0 5px #ddd2b4,0 10px #34502e,0 14px 23px #44281130}
@@ -247,7 +247,7 @@ dialog:has(#example) .buttons{margin-top:5px}
  .cover{border-width:4px}
  .stage-list{grid-template-columns:repeat(5,minmax(0,1fr));gap:13px 9px;padding:12px 9px 16px;border-width:4px}
  .stage-list button{min-height:clamp(46px,9dvh,66px)}
- .stage-list button>svg:not(.lock){width:25px;top:-13px;right:0}
+ .stage-list button>svg{width:25px;top:-13px;right:0}
  .stage-list span{padding:1px;border-width:1px}
  main:has(.play){padding:7px 4px 12px}.play{padding:1px 6px 7px;border-radius:15px}
  .playhead{padding:0 3px}.playhead h1{font-size:.98rem}
@@ -281,8 +281,6 @@ dialog:has(#example) .buttons{margin-top:5px}
 .stage-list button{grid-template-rows:1fr 1fr;line-height:1.06}
 .stage-list button b{align-self:start;line-height:1.08}
 @media(max-width:650px){.stage-list [data-stamp]{width:36px}.stage-list button b{font-size:1.09rem}}
-.stage-list button:disabled{opacity:1;filter:saturate(.37);background-color:#d5bb99;color:#6a5042;box-shadow:inset 0 2px #ffe2b5,0 3px #814928}
-.stage-list .lock{align-self:end;margin-bottom:2px}
 .stage-list small{position:absolute;bottom:-3px;right:-3px;background:#fff2c3;border-radius:7px;font-size:.76rem;padding:2px 4px;color:#713a0d;border:1px solid #ac6328}
 [data-action=solution]{display:inline-flex;align-items:center;justify-content:center;gap:5px}
 [data-action=solution][aria-disabled=true]{color:#756348}
@@ -1667,12 +1665,10 @@ function loadProgress(){
   const cleared=[...new Set((Array.isArray(s.cleared)?s.cleared:[]).filter(i=>Number.isInteger(i)&&levels[i-1]))];
   const last=levels[s.last-1]?.id,records=key=>Object.fromEntries(levels.map(({id})=>[id,Math.max(0,Math.floor(Number(s[key]?.[id])||0))]));
   return {version:6,last,cleared,volume:Number.isFinite(s.volume)?Math.max(0,Math.min(100,s.volume)):70,sound:s.sound!==false,
-    legacy:Math.min(levels.length,Math.max(1,s.version===5?last||1:Number(s.legacy)||1)),
     seen:s.version===6&&Array.isArray(s.seen)?s.seen.filter(k=>Object.hasOwn(lessons,k)):[],
     restriction:s.restriction!==false,failures:records('failures'),best:records('best')};
 }
 const saved=loadProgress();
-const canPlay=id=>!!levels[id-1]&&(id<=saved.legacy||saved.cleared.includes(id)||saved.cleared.includes(id-1));
 const isLocked=id=>saved.restriction&&saved.failures[id]<3;
 const lockArt='<svg class="lock" width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8V5a4 4 0 1 1 8 0v3"/><rect x="2" y="7.5" width="12" height="9" rx="2.4"/><path d="M8 11v2.6"/></svg>';
 function solutionControl(){
@@ -1733,11 +1729,11 @@ function select(){
   leaving('select');
   app.innerHTML=`<section><div class="heading"><h1>ステージ選択</h1><span class="muted">${saved.cleared.length} / ${levels.length}</span></div>
   <div class="stage-list">${levels.map(({id,foodAt})=>{
-    const done=saved.cleared.includes(id),open=canPlay(id),active=id===(saved.last??nextStage()),score=saved.best[id];
-    const note=done?'クリア済み':!open?'未解放':score?'最高記録 '+score+'/'+foodAt.size:'';
-    return `<button data-stage="${id}" ${!open?'disabled':''} ${active?'aria-current="step"':''} data-done="${done}" aria-label="ステージ ${id} ${note}">
-      ${open?'<canvas data-stamp="'+id+'" aria-hidden="true"></canvas>':lockArt}<b>${id}</b>${active?$('.wordmark svg').outerHTML:''}
-      ${done?'<span aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 8l4 4 8-9" stroke="#fff" stroke-width="3" fill="none"/></svg></span>':open&&score?'<small>'+score+'/'+foodAt.size+'</small>':''}
+    const done=saved.cleared.includes(id),active=id===(saved.last??nextStage()),score=saved.best[id];
+    const note=done?'クリア済み':score?'最高記録 '+score+'/'+foodAt.size:'';
+    return `<button data-stage="${id}" ${active?'aria-current="step"':''} data-done="${done}" aria-label="ステージ ${id} ${note}">
+      <canvas data-stamp="${id}" aria-hidden="true"></canvas><b>${id}</b>${active?$('.wordmark svg').outerHTML:''}
+      ${done?'<span aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 8l4 4 8-9" stroke="#fff" stroke-width="3" fill="none"/></svg></span>':score?'<small>'+score+'/'+foodAt.size+'</small>':''}
     </button>`;
   }).join('')}</div></section>`;
   const stamps='sugar water branches rock pit leaf seed gate lady mantis bridge larva dry twig larva bridge mantis leaf aphid twig rock lady mantis larva twig pit mantis gate lady mantis'.split(' ');
@@ -1783,9 +1779,10 @@ function dismissIntro(){
   if(screen==='game')board.focus({preventScroll:true});
 }
 function stage(id){
-  if(!canPlay(id))return;
+  const selected=levels[id-1];
+  if(!selected)return;
   leaving('game');
-  lastStep=-Infinity;l=levels[id-1];saved.last=id;storeProgress();p=initial(l);direction=0;oldPlayer=p.player;
+  lastStep=-Infinity;l=selected;saved.last=id;storeProgress();p=initial(l);direction=0;oldPlayer=p.player;
   moveAt=0;tickAt=0;moveLength=135;push=null;history=[];shownTopics=[];
   app.innerHTML=`<section class="play" style="--free-height:${Math.max(0,1-l.h/l.w).toFixed(3)}">
     <div class="playhead"><h1>ステージ ${l.id}</h1><div class="stats">
